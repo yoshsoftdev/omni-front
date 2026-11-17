@@ -13,13 +13,6 @@ import { apiClient } from "@/services/api/client";
 import { useAuthStore } from "@/store/auth-store";
 import type { AuthSessionResponse, AuthTokens, AuthUser, MeResponse } from "@/types/api";
 
-export interface RegisterInput {
-  name: string;
-  email: string;
-  password: string;
-  teamName?: string;
-}
-
 export interface LoginInput {
   email: string;
   password: string;
@@ -68,24 +61,6 @@ function mapSession(data: AuthSessionResponse) {
 }
 
 export const authService = {
-  async register(input: RegisterInput) {
-    // New account always starts with a clean browser session.
-    clearAppLocalStorage({ keepLastIdentity: true });
-    resetInMemorySessionState();
-
-    const response = await apiClient.post<AuthSessionResponse>(
-      "/auth/register",
-      {
-        name: input.name,
-        email: input.email,
-        password: input.password,
-        team_name: input.teamName,
-      },
-      { skipAuth: true },
-    );
-    return mapSession(response.data!);
-  },
-
   async login(input: LoginInput) {
     const response = await apiClient.post<AuthSessionResponse>(
       "/auth/login",

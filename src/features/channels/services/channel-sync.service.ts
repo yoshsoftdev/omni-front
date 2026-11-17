@@ -13,6 +13,7 @@ export type ChannelSyncResourceStatus = {
   updated?: number;
   synced?: number;
   imported?: number;
+  reason?: string;
 };
 
 export type ChannelSyncStatus = {
@@ -30,6 +31,7 @@ export type ContactSyncResult = {
 };
 
 export type ConversationSyncResult = {
+  status: ChannelSyncResourceStatus["status"];
   imported: number;
   reason?: string;
 };

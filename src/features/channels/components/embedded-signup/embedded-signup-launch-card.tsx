@@ -17,24 +17,24 @@ export function EmbeddedSignupLaunchCard({ onStart, disabled }: EmbeddedSignupLa
           <Smartphone className="h-5 w-5" />
         </div>
         <div>
-          <h2 className="text-lg font-semibold">Launch Embedded Signup</h2>
+          <h2 className="text-lg font-semibold">Connect with Meta</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Start the guided Meta flow to connect your existing WhatsApp Business App.
+            Click the button below. A Meta window opens — follow it until it says it is done.
           </p>
         </div>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <Benefit icon={Zap} title="Fast setup" text="Connect in about 5 minutes with Meta-guided steps." />
-        <Benefit icon={Shield} title="Secure access" text="Omni-Chan only receives approved WhatsApp permissions." />
-        <Benefit icon={Clock} title="Coexistence ready" text="Keep using WhatsApp Business App alongside Cloud API." />
+        <Benefit icon={Zap} title="Log in" text="Use the Facebook account that manages your business." />
+        <Benefit icon={Shield} title="Pick the same business" text="Choose your existing business and WhatsApp account, not a new one." />
+        <Benefit icon={Clock} title="Confirm on your phone" text="Open WhatsApp Business app when Meta asks and approve the link." />
       </div>
 
       <div className="rounded-md border border-warning-border bg-warning-muted px-4 py-3 text-sm text-warning-foreground">
-        <p className="font-medium">Security note</p>
+        <p className="font-medium">Do not close the Meta window halfway</p>
         <p className="mt-1 text-xs">
-          You will authorize Omni-Chan to manage templates and send messages on behalf of your business.
-          Credentials are stored securely and never shared with third parties.
+          If it closes early, nothing is connected and you can simply start again with the same business. If
+          your browser blocks the popup, allow popups for this site.
         </p>
       </div>
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 
 import { Alert } from "@/components/shared/alert";
@@ -41,6 +41,11 @@ export function ChannelSyncSection({ channelId, canManage }: ChannelSyncSectionP
   const [error, setError] = useState<string | null>(null);
   const [permissionPrompt, setPermissionPrompt] = useState(false);
 
+  // Load on open so a failed or stuck history import is visible without clicking Refresh.
+  useEffect(() => {
+    channelSyncService.getStatus(channelId).then(setStatus).catch(() => undefined);
+  }, [channelId]);
+
   async function loadStatus() {
     setError(null);
     try {
@@ -68,10 +73,13 @@ export function ChannelSyncSection({ channelId, canManage }: ChannelSyncSectionP
     setError(null);
     setPermissionPrompt(false);
     try {
-      await channelSyncService.syncContacts(channelId);
-      await templateService.sync(channelId);
+      // Independent parts: a contacts or templates error must not block the one-shot history import.
+      const failures: string[] = [];
+      await channelSyncService.syncContacts(channelId).catch((err) => failures.push(`Contacts: ${formatApiErrorMessage(err)}`));
+      await templateService.sync(channelId).catch((err) => failures.push(`Templates: ${formatApiErrorMessage(err)}`));
       await channelSyncService.syncConversations(channelId);
       await loadStatus();
+      if (failures.length) throw new Error(failures.join(" "));
     } catch (err) {
       const message = formatApiErrorMessage(err);
       if (message.toLowerCase().includes("permission")) {
@@ -160,9 +168,16 @@ export function ChannelSyncSection({ channelId, canManage }: ChannelSyncSectionP
             <dd className="font-medium">{formatSyncStatus(status.templates.status)}</dd>
           </div>
           <div>
-            <dt className="text-xs text-muted-foreground">Available Conversations</dt>
+            <dt className="text-xs text-muted-foreground">Chat history (one-time import)</dt>
             <dd className="font-medium">{formatSyncStatus(status.conversations.status)}</dd>
           </div>
+          {status.conversations.reason ? (
+            <div className="sm:col-span-2">
+              <Alert variant={status.conversations.status === "failed" ? "warning" : "info"}>
+                {status.conversations.reason}
+              </Alert>
+            </div>
+          ) : null}
         </dl>
       ) : (
         <p className="mt-3 text-xs text-muted-foreground">

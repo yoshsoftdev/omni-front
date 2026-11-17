@@ -12,6 +12,7 @@ import { EmbeddedSignupPaymentStep } from "@/features/channels/components/embedd
 import { EmbeddedSignupSyncStep } from "@/features/channels/components/embedded-signup/embedded-signup-sync-step";
 import { EmbeddedSignupProgress } from "@/features/channels/components/embedded-signup/embedded-signup-progress";
 import { EmbeddedSignupSuccess } from "@/features/channels/components/embedded-signup/embedded-signup-success";
+import { EmbeddedSignupTroubleshoot } from "@/features/channels/components/embedded-signup/embedded-signup-troubleshoot";
 import { useMetaEmbeddedSignup } from "@/features/channels/hooks/use-meta-embedded-signup";
 import { channelPaymentService } from "@/features/channels/services/channel-payment.service";
 import { embeddedSignupService } from "@/features/channels/services/embedded-signup.service";
@@ -24,14 +25,14 @@ import { useAuthStore } from "@/store/auth-store";
 import { formatApiErrorMessage } from "@/services/api/errors";
 
 const STEP_LABELS = {
-  about: "About Embedded Signup",
-  requirements: "Requirements Check",
-  launch: "Launch Signup",
+  about: "How it works",
+  requirements: "Before you start",
+  launch: "Connect with Meta",
   waiting: "Connecting",
   connected: "Connected",
-  sync: "Sync Data",
+  sync: "Import old chats",
   payment: "Payment",
-  success: "Complete",
+  success: "Done",
 } as const;
 
 export function EmbeddedSignupWizard() {
@@ -97,17 +98,13 @@ export function EmbeddedSignupWizard() {
       setProgressState("waiting_user_action");
       const launchResult = await launch();
 
-      if (!launchResult.phoneNumberId) {
-        throw new Error("Phone Number ID was not received from Meta. Complete the Meta signup window.");
-      }
-
       setProgressState("verifying_assets");
       const completed = await embeddedSignupService.completeDraft(session.session_id, {
         code: launchResult.code,
         oauth_state: session.oauth_state,
         business_id: launchResult.businessId,
         waba_id: launchResult.wabaId,
-        phone_number_id: launchResult.phoneNumberId,
+        phone_number_id: launchResult.phoneNumberId!,
       });
 
       setChannelId(completed.channel_id);
@@ -157,7 +154,7 @@ export function EmbeddedSignupWizard() {
   return (
     <EmbeddedSignupLayout
       title={STEP_LABELS[step]}
-      description="Connect your WhatsApp Business channel using Meta Embedded Signup (Coexistence)."
+      description="Connect the WhatsApp Business app number you already use. You keep using the app on your phone."
       returnHref={returnTo}
     >
       <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
@@ -185,34 +182,34 @@ export function EmbeddedSignupWizard() {
       {step === "about" ? (
         <div className="space-y-5 rounded-lg border bg-card p-6">
           <div>
-            <h2 className="text-lg font-semibold">What is WhatsApp Business Platform?</h2>
+            <h2 className="text-lg font-semibold">What will happen?</h2>
             <p className="mt-2 text-sm text-muted-foreground">
-              Embedded Signup connects your existing WhatsApp Business App to Omni-Chan via Meta Cloud API
-              (Coexistence). You keep using the mobile app while Omni-Chan handles campaigns, inbox, and
-              automation.
+              A Meta (Facebook) window opens. You log in, pick your business, and confirm your WhatsApp Business
+              app number on your phone. It takes about 5 minutes. Afterwards, chats show up both on your phone and
+              in Omni-Chan — you can keep replying from either.
             </p>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <InfoCard
               icon={Building2}
-              title="Business Account"
-              text="Links your Meta Business Manager and WhatsApp Business Account (WABA)."
+              title="1. Pick your business"
+              text="Choose the business you already have in Meta. No business yet? Meta lets you create one."
             />
             <InfoCard
               icon={Phone}
-              title="WhatsApp Number"
-              text="Connects the phone number used on WhatsApp Business App."
+              title="2. Confirm your number"
+              text="Pick the number you use on the WhatsApp Business app and confirm it on your phone."
             />
             <InfoCard
               icon={MessageSquare}
-              title="Templates"
-              text="Imports approved message templates for campaign broadcasting."
+              title="3. Import old chats (optional)"
+              text="Right after connecting, you can bring in your recent chats. Meta allows this only once."
             />
             <InfoCard
               icon={Shield}
-              title="Permissions"
-              text="Grants Omni-Chan permission to send messages and manage templates."
+              title="Safe access"
+              text="Omni-Chan can only send and read WhatsApp messages for this number. You can disconnect anytime."
             />
           </div>
 
@@ -227,9 +224,9 @@ export function EmbeddedSignupWizard() {
       {step === "requirements" ? (
         <div className="space-y-5 rounded-lg border bg-card p-6">
           <div>
-            <h2 className="text-lg font-semibold">Requirements check</h2>
+            <h2 className="text-lg font-semibold">Before you start</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Confirm each requirement before launching embedded signup.
+              Tick each item. These are the reasons the Meta window most often fails.
             </p>
           </div>
 
@@ -254,7 +251,7 @@ export function EmbeddedSignupWizard() {
                         : "bg-warning-muted text-warning-foreground",
                     )}
                   >
-                    {item.ready ? "Ready" : "Missing"}
+                    {item.ready ? "OK" : "Tick"}
                   </span>
                   <div>
                     <p className="font-medium">{item.label}</p>
@@ -282,6 +279,7 @@ export function EmbeddedSignupWizard() {
             onStart={() => void handleStartSetup()}
             disabled={sdkLoading || launching || !enabled}
           />
+          {displayError ? <EmbeddedSignupTroubleshoot /> : null}
           <div className="flex justify-start">
             <Button variant="outline" onClick={goBack}>
               Back

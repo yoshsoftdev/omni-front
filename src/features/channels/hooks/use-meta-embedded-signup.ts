@@ -63,12 +63,36 @@ function loadFacebookSDK(appId: string, apiVersion: string): Promise<void> {
   });
 }
 
+type SignupSession = {
+  wabaId?: string;
+  phoneNumberId?: string;
+  businessId?: string;
+  event?: string;
+  currentStep?: string;
+  errorMessage?: string;
+};
+
+/** Plain-language reason why the Meta window ended without a usable connection. */
+export function describeUnfinishedSignup(session: SignupSession): string {
+  const step = session.currentStep?.toLowerCase().replace(/_/g, " ");
+  if (session.event === "ERROR") {
+    return `Meta showed an error${session.errorMessage ? `: "${session.errorMessage}"` : ""}. Nothing was connected. Click "Start Setup" to try again.`;
+  }
+  if (session.event === "CANCEL") {
+    return `The Meta window was closed before setup finished${step ? ` (at "${step}")` : ""}. Nothing was connected. Click "Start Setup" and pick the same business again — anything you already created in Meta is reused.`;
+  }
+  if (session.event === "FINISH_ONLY_WABA" || (session.wabaId && !session.phoneNumberId)) {
+    return 'Your WhatsApp Business account was created, but no phone number was added. Click "Start Setup", choose the same business and account, then add your WhatsApp Business app number.';
+  }
+  return 'The Meta window was closed before setup finished. Nothing was connected. Click "Start Setup" to try again.';
+}
+
 export function useMetaEmbeddedSignup() {
   const [config, setConfig] = useState<MetaEmbeddedConfig | null>(null);
   const [loading, setLoading] = useState(true);
   const [launching, setLaunching] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const sessionRef = useRef<{ wabaId?: string; phoneNumberId?: string; businessId?: string }>({});
+  const sessionRef = useRef<SignupSession>({});
 
   useEffect(() => {
     metaEmbeddedService
@@ -86,11 +110,21 @@ export function useMetaEmbeddedSignup() {
       try {
         const data = JSON.parse(event.data as string) as {
           type?: string;
-          data?: { waba_id?: string; phone_number_id?: string; business_id?: string };
+          event?: string;
+          data?: {
+            waba_id?: string;
+            phone_number_id?: string;
+            business_id?: string;
+            current_step?: string;
+            error_message?: string;
+          };
         };
         if (data.type !== "WA_EMBEDDED_SIGNUP") {
           return;
         }
+        if (data.event) sessionRef.current.event = data.event;
+        if (data.data?.current_step) sessionRef.current.currentStep = data.data.current_step;
+        if (data.data?.error_message) sessionRef.current.errorMessage = data.data.error_message;
         if (data.data?.waba_id) {
           sessionRef.current.wabaId = data.data.waba_id;
         }
@@ -131,7 +165,7 @@ export function useMetaEmbeddedSignup() {
           (response) => {
             const authCode = response.authResponse?.code;
             if (!authCode) {
-              reject(new Error("Embedded signup was cancelled or failed"));
+              reject(new Error(describeUnfinishedSignup(sessionRef.current)));
               return;
             }
             resolve(authCode);
@@ -149,9 +183,13 @@ export function useMetaEmbeddedSignup() {
         );
       });
 
+      // Meta's postMessage with the account IDs can land just after the login callback.
+      for (let i = 0; i < 30 && !sessionRef.current.phoneNumberId && !sessionRef.current.event; i++) {
+        await new Promise((r) => setTimeout(r, 100));
+      }
       const wabaId = sessionRef.current.wabaId;
-      if (!wabaId) {
-        throw new Error("WABA ID was not received from Meta. Complete the Meta signup window.");
+      if (!wabaId || !sessionRef.current.phoneNumberId) {
+        throw new Error(describeUnfinishedSignup(sessionRef.current));
       }
 
       return {

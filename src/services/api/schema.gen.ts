@@ -30,7 +30,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Register workspace */
+        /**
+         * Register workspace
+         * @description Disabled unless AUTH_REGISTRATION_ENABLED=true (route returns 404). Production onboards owners by invitation.
+         */
         post: operations["authRegister"];
         delete?: never;
         options?: never;
@@ -2827,8 +2830,12 @@ export interface components {
             updated: number;
             duplicates: number;
         };
+        /** @description Meta allows one history request per connection, within 24h of onboarding. Repeat calls never re-ask Meta; they return the current state. */
         ChannelsyncConversationSyncResult: {
+            /** @enum {string} */
+            status: "completed" | "failed" | "in_progress" | "not_synced";
             imported: number;
+            /** @description Plain-language explanation to show the user (waiting, refused, window closed). */
             reason?: string | null;
         };
         ChannelsyncPermissions: {
@@ -2845,6 +2852,8 @@ export interface components {
             updated?: number | null;
             synced?: number | null;
             imported?: number | null;
+            /** @description Conversations only. Why the one-time history import is waiting or failed. */
+            reason?: string | null;
         };
         ChannelsyncStatusResponse: {
             /** @enum {string} */

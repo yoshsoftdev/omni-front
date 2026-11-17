@@ -15,11 +15,7 @@ export type EmbeddedSignupProgressState =
   | "syncing"
   | "completed";
 
-export type RequirementId =
-  | "business_manager"
-  | "whatsapp_number"
-  | "admin_permission"
-  | "billing_setup";
+export type RequirementId = "wa_business_app" | "facebook_admin" | "same_business" | "keep_popup_open";
 
 export type EmbeddedSignupRequirement = {
   id: RequirementId;
@@ -38,33 +34,38 @@ export type EmbeddedSignupResult = {
   business_name?: string;
 };
 
+// Plain-language checklist: the four things that most often make the Meta window fail.
 export const EMBEDDED_SIGNUP_REQUIREMENTS: Omit<EmbeddedSignupRequirement, "ready">[] = [
   {
-    id: "business_manager",
-    label: "Meta Business Manager",
-    description: "You have access to a Meta Business Manager account for this business.",
+    id: "wa_business_app",
+    label: "My number is on the WhatsApp Business app, and I have the phone with me",
+    description:
+      "It must be the green WhatsApp Business app (not regular WhatsApp), updated to the latest version, and used for at least a few days. Meta will ask you to confirm on that phone.",
   },
   {
-    id: "whatsapp_number",
-    label: "WhatsApp Business Number",
-    description: "Your phone number is registered on WhatsApp Business App.",
+    id: "facebook_admin",
+    label: "I can log in to the Facebook account that manages my business",
+    description:
+      "If your business already has a Meta business portfolio, use an admin account of it. If not, Meta will let you create one in the popup — that is fine.",
   },
   {
-    id: "admin_permission",
-    label: "Admin Permission",
-    description: "You can grant Omni-Chan access to manage WhatsApp assets.",
+    id: "same_business",
+    label: "I will pick the SAME business every time",
+    description:
+      "In the Meta window, choose your existing business and WhatsApp account instead of creating new ones. Creating extras leaves empty accounts behind in Meta.",
   },
   {
-    id: "billing_setup",
-    label: "Billing Setup",
-    description: "Meta billing is configured for WhatsApp Cloud API usage.",
+    id: "keep_popup_open",
+    label: "I will keep the Meta popup open until it says it is done",
+    description:
+      "Closing it halfway means nothing gets connected. Allow popups for this site if your browser blocks them.",
   },
 ];
 
 export const PROGRESS_STATE_LABELS: Record<EmbeddedSignupProgressState, string> = {
-  initializing: "Initializing embedded signup session...",
-  waiting_user_action: "Complete the steps in the Meta window",
-  verifying_assets: "Verifying business assets",
-  syncing: "Syncing channel configuration",
-  completed: "Connection complete",
+  initializing: "Preparing the Meta window...",
+  waiting_user_action: "Follow the steps in the Meta window",
+  verifying_assets: "Checking your WhatsApp number with Meta",
+  syncing: "Saving your connection",
+  completed: "Connected",
 };

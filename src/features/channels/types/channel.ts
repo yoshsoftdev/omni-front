@@ -38,6 +38,9 @@ export interface Channel {
   is_coex: boolean;
   onboarding?: ChannelOnboarding;
   last_connected_at?: string;
+  /** Whether Meta currently lets this channel send (blocked = every send fails). */
+  messaging_status?: "available" | "limited" | "blocked";
+  messaging_status_reason?: string;
   created_at?: string;
   updated_at?: string;
 }

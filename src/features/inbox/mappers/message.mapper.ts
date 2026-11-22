@@ -34,6 +34,8 @@ type ApiMessage = Message & {
   status?: Message["status"];
   DeliveryNotice?: string;
   delivery_notice?: string;
+  FailureReason?: string;
+  failure_reason?: string;
 };
 
 function readString(...values: Array<string | undefined>): string {
@@ -93,6 +95,7 @@ export function normalizeMessage(raw: ApiMessage): Message {
     deleted_by_source: raw.deleted_by_source ?? raw.DeletedBySource,
     status: raw.status ?? raw.Status,
     delivery_notice: readString(raw.delivery_notice, raw.DeliveryNotice),
+    failure_reason: readString(raw.failure_reason, raw.FailureReason) || undefined,
   };
 }
 

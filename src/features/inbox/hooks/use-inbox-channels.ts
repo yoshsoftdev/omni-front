@@ -19,6 +19,8 @@ export function useInboxChannels(unreadByChannelId: Record<string, number> = {})
     label: channel.label,
     channel_type: channel.channel_type,
     status: channel.status,
+    messaging_status: channel.messaging_status,
+    messaging_status_reason: channel.messaging_status_reason,
     unread_count: unreadByChannelId[channel.id] ?? 0,
   }));
 

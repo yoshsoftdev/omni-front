@@ -46,6 +46,8 @@ interface ConversationDetailProps {
   onNotify: (message: string, type?: "success" | "error") => void;
   onTypingStart?: () => void;
   onTypingStop?: () => void;
+  /** Meta's reason when the conversation's channel is blocked from sending. */
+  sendBlockedReason?: string;
 }
 
 export function ConversationDetail({
@@ -68,6 +70,7 @@ export function ConversationDetail({
   onNotify,
   onTypingStart,
   onTypingStop,
+  sendBlockedReason,
 }: ConversationDetailProps) {
   const [assignOpen, setAssignOpen] = useState(false);
   const { can } = usePermission();
@@ -203,7 +206,7 @@ export function ConversationDetail({
         onRetryLoad={onRetryLoad}
         onReply={setReplyToMessage}
         onDelete={handleDelete}
-        onRetry={onRetryMessage}
+        onRetry={sendBlockedReason ? undefined : onRetryMessage}
       />
       <MessageComposer
         channel={conversation.channel}
@@ -222,6 +225,7 @@ export function ConversationDetail({
         onTypingStart={onTypingStart}
         onTypingStop={onTypingStop}
         freeTextAllowed={freeTextWindow.allowed}
+        sendBlockedReason={sendBlockedReason}
       />
 
       <AssignConversationModal

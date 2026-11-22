@@ -101,6 +101,8 @@ export function mapApiChannelToChannel(dto: {
   business_id?: string;
   is_coex?: boolean;
   last_connected_at?: string;
+  messaging_status?: string | null;
+  messaging_status_reason?: string | null;
   created_at?: string;
   updated_at?: string;
 }): Channel {
@@ -118,9 +120,15 @@ export function mapApiChannelToChannel(dto: {
     business_id: dto.business_id,
     is_coex: Boolean(dto.is_coex),
     last_connected_at: dto.last_connected_at,
+    messaging_status: normalizeMessagingStatus(dto.messaging_status),
+    messaging_status_reason: dto.messaging_status_reason ?? undefined,
     created_at: dto.created_at,
     updated_at: dto.updated_at,
   };
+}
+
+function normalizeMessagingStatus(value?: string | null): Channel["messaging_status"] {
+  return value === "limited" || value === "blocked" ? value : "available";
 }
 
 export function mapApiChannelListToChannels(dtos: Parameters<typeof mapApiChannelToChannel>[0][]): Channel[] {

@@ -111,7 +111,7 @@ export function InboxPage() {
 
   useInboxRealtimeCache(filterKey);
 
-  const { channels, loading: channelsLoading } = useInboxChannels(unreadByChannelId);
+  const { channels, loading: channelsLoading, refresh: refreshChannels } = useInboxChannels(unreadByChannelId);
   const { agents, agentNameById } = useInboxAgents();
 
   useEffect(() => {
@@ -189,10 +189,15 @@ export function InboxPage() {
   }, [resolvedConversations, channelId]);
 
   const selectedConversation = resolvedConversations.find((c) => c.id === selectedId) ?? null;
-  const selectedChannelLabel = useMemo(() => {
-    if (!selectedConversation?.channel_id) return undefined;
-    return channels.find((channel) => channel.id === selectedConversation.channel_id)?.label;
-  }, [channels, selectedConversation?.channel_id]);
+  const selectedChannel = useMemo(
+    () => channels.find((channel) => channel.id === selectedConversation?.channel_id),
+    [channels, selectedConversation?.channel_id],
+  );
+  const selectedChannelLabel = selectedChannel?.label;
+  const sendBlockedReason =
+    selectedChannel?.messaging_status === "blocked"
+      ? selectedChannel.messaging_status_reason ?? "Check Account quality in WhatsApp Manager."
+      : undefined;
   const {
     typingLabel,
     viewerLabel,
@@ -333,7 +338,11 @@ export function InboxPage() {
 
   useInboxRealtime({
     onCollisionUpdate: applySnapshot,
-    onMessageStatusUpdated: thread.applyStatus,
+    onMessageStatusUpdated: (payload) => {
+      thread.applyStatus(payload);
+      // A Meta failure may have just blocked the channel; pick up its new messaging_status.
+      if (payload.status === "failed" && payload.failure_reason) void refreshChannels();
+    },
     onMessageCreated: (rawMessage) => {
       const message = normalizeMessage(rawMessage);
       thread.applyMessage(message);
@@ -444,6 +453,7 @@ export function InboxPage() {
               onNotify={(message, type = "success") => notify(type, message)}
               onTypingStart={notifyTypingStart}
               onTypingStop={notifyTypingStop}
+              sendBlockedReason={sendBlockedReason}
             />
           }
           contextSidebar={

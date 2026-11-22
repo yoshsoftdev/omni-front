@@ -27,7 +27,48 @@ export type EmbeddedSignupStatusResponse = {
   completed_at?: string;
 };
 
+/** Business details entered once in Omni-Chan and pre-filled into the Meta signup window. */
+export type BusinessProfile = {
+  name: string;
+  email: string;
+  website: string;
+  phone: { code: string; number: string };
+  address: {
+    streetAddress1: string;
+    streetAddress2: string;
+    city: string;
+    state: string;
+    zipPostal: string;
+    country: string;
+  };
+};
+
+export const emptyBusinessProfile = (): BusinessProfile => ({
+  name: "",
+  email: "",
+  website: "",
+  phone: { code: "", number: "" },
+  address: { streetAddress1: "", streetAddress2: "", city: "", state: "", zipPostal: "", country: "" },
+});
+
 export const embeddedSignupService = {
+  async getBusinessProfile() {
+    const response = await apiClient.get<BusinessProfile>("/embedded-signup/business-profile");
+    const saved = response.data;
+    const empty = emptyBusinessProfile();
+    return {
+      ...empty,
+      ...saved,
+      phone: { ...empty.phone, ...saved?.phone },
+      address: { ...empty.address, ...saved?.address },
+    };
+  },
+
+  async saveBusinessProfile(profile: BusinessProfile) {
+    const response = await apiClient.put<BusinessProfile>("/embedded-signup/business-profile", profile);
+    return response.data!;
+  },
+
   /** Start signup without creating a channel row (channel is created on successful complete). */
   async startDraft() {
     const response = await apiClient.post<StartEmbeddedSignupResponse>("/embedded-signup/start");

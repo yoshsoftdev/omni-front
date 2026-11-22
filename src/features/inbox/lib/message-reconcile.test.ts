@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  applyMessageStatusUpdate,
   markMessageFailed,
   reconcileMessage,
   upsertOptimisticMessage,
@@ -55,5 +56,17 @@ describe("message-reconcile", () => {
     const second = upsertOptimisticMessage(first, msg({ id: "client-1", client_message_id: "client-1", content: "updated" }));
     expect(second).toHaveLength(1);
     expect(second[0].content).toBe("updated");
+  });
+});
+
+describe("applyMessageStatusUpdate", () => {
+  it("shows Meta's failure reason on a failed message", () => {
+    const [updated] = applyMessageStatusUpdate([msg({ id: "m1", send_status: "sent" })], {
+      message_id: "m1",
+      status: "failed",
+      failure_reason: "Meta locked this WhatsApp Business account. (Meta 131031)",
+    });
+    expect(updated.send_status).toBe("failed");
+    expect(updated.send_error).toContain("131031");
   });
 });

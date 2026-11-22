@@ -81,6 +81,8 @@ export interface InboxChannelNavItem {
   label: string;
   channel_type?: string;
   status: "disconnected" | "connecting" | "connected";
+  messaging_status?: "available" | "limited" | "blocked";
+  messaging_status_reason?: string;
   unread_count: number;
 }
 

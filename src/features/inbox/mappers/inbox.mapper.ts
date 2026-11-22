@@ -95,6 +95,7 @@ export function mapMessageToInbox(message: Message, agentName?: string): InboxCh
     deleted_at: message.deleted_at,
     deleted_by_source: message.deleted_by_source,
     send_status: mapSendStatus(message.status),
+    send_error: message.failure_reason,
     delivered: message.status === "delivered" || message.status === "read",
     read: message.status === "read",
     sender_name: resolveOutboundSenderName(message, agentName),

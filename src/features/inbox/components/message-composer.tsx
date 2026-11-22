@@ -70,6 +70,8 @@ interface MessageComposerProps {
    * Defaults to true for channels without a messaging window.
    */
   freeTextAllowed?: boolean;
+  /** Set when Meta has blocked the channel: every send would fail, so Reply is disabled. */
+  sendBlockedReason?: string;
 }
 
 export function MessageComposer({
@@ -86,6 +88,7 @@ export function MessageComposer({
   onTypingStart,
   onTypingStop,
   freeTextAllowed = true,
+  sendBlockedReason,
 }: MessageComposerProps) {
   const user = useAuthStore((state) => state.user);
   const team = useAuthStore((state) => state.team);
@@ -298,7 +301,8 @@ export function MessageComposer({
   }
 
   const canSend = Boolean(
-    freeTextAllowed &&
+    !sendBlockedReason &&
+      freeTextAllowed &&
       (content.trim() || attachment?.storageObjectId) &&
       !attachment?.uploading &&
       !attachment?.error,
@@ -387,7 +391,15 @@ export function MessageComposer({
               </div>
             </div>
           ) : null}
-          {windowClosed ? (
+          {sendBlockedReason ? (
+            <div
+              role="alert"
+              className="mb-3 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+            >
+              Meta is not letting this WhatsApp account send messages, so replies are paused.{" "}
+              {sendBlockedReason}
+            </div>
+          ) : windowClosed ? (
             <div
               role="status"
               className="mb-3 rounded-md border border-warning-border bg-warning-muted px-3 py-2 text-xs text-warning-foreground"
@@ -589,7 +601,9 @@ export function MessageComposer({
               onClick={handleSend}
               disabled={!canSend}
               title={
-                windowClosed
+                sendBlockedReason
+                  ? "Meta has blocked this WhatsApp account from sending"
+                  : windowClosed
                   ? "Free-text replies are unavailable outside the 24-hour messaging window"
                   : undefined
               }

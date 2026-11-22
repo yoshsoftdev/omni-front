@@ -423,13 +423,17 @@ export function MessageBubble({
           <span>{formatTime(message.sent_at)}</span>
           {isOutbound ? (
             message.send_status === "failed" ? (
-              <button
-                type="button"
-                onClick={() => onRetry?.(message.client_message_id ?? message.id)}
-                className="text-xs font-medium text-destructive hover:underline"
-              >
-                Failed · Retry
-              </button>
+              onRetry ? (
+                <button
+                  type="button"
+                  onClick={() => onRetry(message.client_message_id ?? message.id)}
+                  className="text-xs font-medium text-destructive hover:underline"
+                >
+                  Failed · Retry
+                </button>
+              ) : (
+                <span className="text-xs font-medium text-destructive">Failed</span>
+              )
             ) : message.send_status === "sending" ? (
               <Loader2 className="h-3 w-3 animate-spin" />
             ) : message.read || message.send_status === "read" ? (

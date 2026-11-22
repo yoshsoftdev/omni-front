@@ -1,6 +1,7 @@
 export type EmbeddedSignupStep =
   | "about"
   | "requirements"
+  | "business"
   | "launch"
   | "waiting"
   | "connected"

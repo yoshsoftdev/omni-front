@@ -16,4 +16,8 @@ export const channelHealthService = {
     const response = await apiClient.get<ChannelHealthResult>(`/channels/${channelId}/health`);
     return response.data!;
   },
+  /** Asks Meta again whether the channel can send; the server stores the answer. */
+  async refreshMessagingStatus(channelId: string) {
+    await apiClient.post(`/channels/${channelId}/messaging-status/refresh`);
+  },
 };

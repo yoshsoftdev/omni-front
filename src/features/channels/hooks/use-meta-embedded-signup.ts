@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import type { BusinessProfile } from "@/features/channels/services/embedded-signup.service";
 import { metaEmbeddedService, type MetaEmbeddedConfig } from "@/features/devices/services/meta-embedded.service";
 import { formatApiErrorMessage } from "@/services/api/errors";
 
@@ -87,6 +88,31 @@ export function describeUnfinishedSignup(session: SignupSession): string {
   return 'The Meta window was closed before setup finished. Nothing was connected. Click "Start Setup" to try again.';
 }
 
+// shortcut: timezone comes from the browser, not the team setting; switch if teams sign up from abroad.
+function browserUtcOffset(): string {
+  const minutes = -new Date().getTimezoneOffset();
+  const sign = minutes >= 0 ? "+" : "-";
+  const abs = Math.abs(minutes);
+  return `UTC${sign}${String(Math.floor(abs / 60)).padStart(2, "0")}:${String(abs % 60).padStart(2, "0")}`;
+}
+
+/** Maps our profile to Meta's extras.setup.business, leaving out blanks so the customer fills them in Meta. */
+export function toMetaSetup(profile?: BusinessProfile): Record<string, unknown> {
+  if (!profile) return {};
+  const pick = (o: Record<string, string>) =>
+    Object.fromEntries(Object.entries(o).filter(([, v]) => v.trim() !== ""));
+  const business: Record<string, unknown> = {
+    ...pick({ name: profile.name, email: profile.email, website: profile.website }),
+    timezone: browserUtcOffset(),
+  };
+  const address = pick(profile.address);
+  if (Object.keys(address).length > 0) business.address = address;
+  if (profile.phone.code && profile.phone.number) {
+    business.phone = { code: Number(profile.phone.code), number: profile.phone.number };
+  }
+  return { business };
+}
+
 export function useMetaEmbeddedSignup() {
   const [config, setConfig] = useState<MetaEmbeddedConfig | null>(null);
   const [loading, setLoading] = useState(true);
@@ -143,7 +169,7 @@ export function useMetaEmbeddedSignup() {
     return () => window.removeEventListener("message", handleMessage);
   }, []);
 
-  const launch = useCallback(async (): Promise<MetaEmbeddedLaunchResult> => {
+  const launch = useCallback(async (profile?: BusinessProfile): Promise<MetaEmbeddedLaunchResult> => {
     if (!config?.enabled) {
       throw new Error("Meta Embedded Signup is not configured. Set META_APP_ID and META_EMBEDDED_CONFIG_ID.");
     }
@@ -175,7 +201,7 @@ export function useMetaEmbeddedSignup() {
             response_type: "code",
             override_default_response_type: true,
             extras: {
-              setup: {},
+              setup: toMetaSetup(profile),
               featureType: "whatsapp_business_app_onboarding",
               sessionInfoVersion: "3",
             },

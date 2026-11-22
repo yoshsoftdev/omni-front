@@ -20,6 +20,7 @@ interface InboxRealtimeHandlers {
     client_message_id?: string;
     conversation_id?: string;
     status?: string;
+    failure_reason?: string;
   }) => void;
   onConversationUpdated?: (conversation: Conversation) => void;
   onConversationStatusChange?: (conversationId: string, status: "open" | "closed") => void;
@@ -124,6 +125,7 @@ export function useInboxRealtime(handlers: InboxRealtimeHandlers) {
             client_message_id: String(data.client_message_id ?? ""),
             conversation_id: String(data.conversation_id ?? ""),
             status: String(data.status ?? ""),
+            failure_reason: typeof data.failure_reason === "string" ? data.failure_reason : undefined,
           });
         }
 

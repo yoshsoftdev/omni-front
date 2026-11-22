@@ -29,6 +29,7 @@ export interface Message {
   deleted_by_source?: "user_wa" | "agent_app" | "system";
   status?: MessageDeliveryStatus;
   delivery_notice?: string;
+  failure_reason?: string;
 }
 
 export type MessageDirection = "inbound" | "outbound";

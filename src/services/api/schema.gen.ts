@@ -1364,6 +1364,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/channels/{id}/messaging-status/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Re-check whether Meta lets this channel send
+         * @description Reads Meta health_status now and stores messaging_status on the channel.
+         */
+        post: operations["channelsRefreshMessagingStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/channels/{id}/payment-status": {
         parameters: {
             query?: never;
@@ -1545,6 +1565,24 @@ export interface paths {
         put?: never;
         /** Start team embedded signup */
         post: operations["channelsStartTeamEmbeddedSignup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/embedded-signup/business-profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get business details pre-filled into Embedded Signup */
+        get: operations["channelsGetBusinessProfile"];
+        /** Save business details pre-filled into Embedded Signup */
+        put: operations["channelsSaveBusinessProfile"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2793,6 +2831,15 @@ export interface components {
             is_coex: boolean;
             /** Format: date-time */
             last_connected_at?: string | null;
+            /**
+             * @description Whether Meta currently lets this channel send messages.
+             * @enum {string}
+             */
+            messaging_status?: "available" | "limited" | "blocked";
+            /** @description Meta's reason and suggested fix when status is limited or blocked. */
+            messaging_status_reason?: string | null;
+            /** Format: date-time */
+            messaging_status_updated_at?: string | null;
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -3379,6 +3426,8 @@ export interface components {
             /** Format: date-time */
             created_at: string;
             delivery_notice?: string | null;
+            /** @description Why Meta failed to deliver this outbound message, with the Meta error code. Set only when status is failed. */
+            failure_reason?: string | null;
         };
         MessageAttachment: {
             /** Format: uuid */
@@ -3446,6 +3495,28 @@ export interface components {
             stored_business_id?: string;
             meta_object_id?: string;
             owner_business_id?: string;
+        };
+        /** @description Business details injected into FB.login extras.setup.business. Every field is optional. */
+        MetaBusinessProfile: {
+            name?: string;
+            email?: string;
+            /** @description Website or social/marketplace profile URL; https:// is added when missing. */
+            website?: string;
+            phone?: {
+                /** @description Country calling code, digits only (e.g. "62"). */
+                code?: string;
+                /** @description Number without the calling code, digits only. */
+                number?: string;
+            };
+            address?: {
+                streetAddress1?: string;
+                streetAddress2?: string;
+                city?: string;
+                state?: string;
+                zipPostal?: string;
+                /** @description ISO 3166-1 alpha-2 (e.g. "ID"). */
+                country?: string;
+            };
         };
         MetaStartEmbeddedSignupResult: {
             session_id: string;
@@ -6947,6 +7018,34 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    channelsRefreshMessagingStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuccessResponse"] & {
+                        data?: components["schemas"]["Channel"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            501: components["responses"]["FeatureNotAvailable"];
+            default: components["responses"]["Error"];
+        };
+    };
     channelsGetPaymentStatus: {
         parameters: {
             query?: never;
@@ -7254,6 +7353,63 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            501: components["responses"]["FeatureNotAvailable"];
+            default: components["responses"]["Error"];
+        };
+    };
+    channelsGetBusinessProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuccessResponse"] & {
+                        data?: components["schemas"]["MetaBusinessProfile"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            501: components["responses"]["FeatureNotAvailable"];
+            default: components["responses"]["Error"];
+        };
+    };
+    channelsSaveBusinessProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MetaBusinessProfile"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuccessResponse"] & {
+                        data?: components["schemas"]["MetaBusinessProfile"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             501: components["responses"]["FeatureNotAvailable"];
             default: components["responses"]["Error"];
         };

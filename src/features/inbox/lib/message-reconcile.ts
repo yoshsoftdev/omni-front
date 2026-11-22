@@ -94,9 +94,10 @@ export function applyMessageStatusUpdate(
     message_id?: string;
     client_message_id?: string;
     status?: string;
+    failure_reason?: string;
   },
 ): InboxChatMessage[] {
-  const index = findMessageIndex(messages, payload);
+  const index = findMessageIndex(messages, { id: payload.message_id, client_message_id: payload.client_message_id });
   if (index < 0) return messages;
   const status = payload.status;
   const next = [...messages];
@@ -112,6 +113,7 @@ export function applyMessageStatusUpdate(
     current.send_status = "sent";
   } else if (status === "failed") {
     current.send_status = "failed";
+    if (payload.failure_reason) current.send_error = payload.failure_reason;
   }
   next[index] = current;
   return next;

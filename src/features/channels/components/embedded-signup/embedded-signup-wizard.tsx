@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { ArrowRight, Building2, MessageSquare, Phone, Shield } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { EmbeddedSignupBusinessStep } from "@/features/channels/components/embedded-signup/embedded-signup-business-step";
 import { EmbeddedSignupConnectedSummary } from "@/features/channels/components/embedded-signup/embedded-signup-connected-summary";
 import { EmbeddedSignupLaunchCard } from "@/features/channels/components/embedded-signup/embedded-signup-launch-card";
 import { EmbeddedSignupLayout } from "@/features/channels/components/embedded-signup/embedded-signup-layout";
@@ -15,7 +16,7 @@ import { EmbeddedSignupSuccess } from "@/features/channels/components/embedded-s
 import { EmbeddedSignupTroubleshoot } from "@/features/channels/components/embedded-signup/embedded-signup-troubleshoot";
 import { useMetaEmbeddedSignup } from "@/features/channels/hooks/use-meta-embedded-signup";
 import { channelPaymentService } from "@/features/channels/services/channel-payment.service";
-import { embeddedSignupService } from "@/features/channels/services/embedded-signup.service";
+import { type BusinessProfile, embeddedSignupService } from "@/features/channels/services/embedded-signup.service";
 import {
   allRequirementsReady,
   useEmbeddedSignupStore,
@@ -27,6 +28,7 @@ import { formatApiErrorMessage } from "@/services/api/errors";
 const STEP_LABELS = {
   about: "How it works",
   requirements: "Before you start",
+  business: "Business details",
   launch: "Connect with Meta",
   waiting: "Connecting",
   connected: "Connected",
@@ -39,6 +41,9 @@ export function EmbeddedSignupWizard() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const teamId = useAuthStore((state) => state.team?.id);
+  const teamName = useAuthStore((state) => state.team?.name);
+  const userEmail = useAuthStore((state) => state.user?.email);
+  const [businessProfile, setBusinessProfile] = useState<BusinessProfile | undefined>();
   const { error: sdkError, launch, launching, enabled, loading: sdkLoading } = useMetaEmbeddedSignup();
 
   const {
@@ -96,7 +101,9 @@ export function EmbeddedSignupWizard() {
     try {
       const session = await embeddedSignupService.startDraft();
       setProgressState("waiting_user_action");
-      const launchResult = await launch();
+      // After a reload the form step was skipped; fall back to the saved profile.
+      const profile = businessProfile ?? (await embeddedSignupService.getBusinessProfile().catch(() => undefined));
+      const launchResult = await launch(profile);
 
       setProgressState("verifying_assets");
       const completed = await embeddedSignupService.completeDraft(session.session_id, {
@@ -141,12 +148,13 @@ export function EmbeddedSignupWizard() {
 
   function goNext() {
     if (step === "about") setStep("requirements");
-    else if (step === "requirements" && requirementsReady) setStep("launch");
+    else if (step === "requirements" && requirementsReady) setStep("business");
   }
 
   function goBack() {
     if (step === "requirements") setStep("about");
-    else if (step === "launch") setStep("requirements");
+    else if (step === "business") setStep("requirements");
+    else if (step === "launch") setStep("business");
   }
 
   const displayError = error ?? sdkError;
@@ -158,7 +166,7 @@ export function EmbeddedSignupWizard() {
       returnHref={returnTo}
     >
       <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
-        {(["about", "requirements", "launch", "waiting", "connected", "sync", "payment", "success"] as const).map(
+        {(["about", "requirements", "business", "launch", "waiting", "connected", "sync", "payment", "success"] as const).map(
           (item, index) => (
             <span
               key={item}
@@ -271,6 +279,17 @@ export function EmbeddedSignupWizard() {
             </Button>
           </div>
         </div>
+      ) : null}
+
+      {step === "business" ? (
+        <EmbeddedSignupBusinessStep
+          defaults={{ name: teamName, email: userEmail }}
+          onBack={goBack}
+          onSaved={(profile) => {
+            setBusinessProfile(profile);
+            setStep("launch");
+          }}
+        />
       ) : null}
 
       {step === "launch" ? (
